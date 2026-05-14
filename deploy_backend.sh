@@ -16,12 +16,16 @@ echo "➕ Füge Dateien zum Commit hinzu..."
 git add .
 
 # Commit changes
-echo "💾 Erstelle Commit..."
-git commit -m "feat: initial commit for render deployment"
+if git commit -m "feat: initial commit for render deployment" 2>/dev/null; then
+    echo "💾 Erstelle Commit..."
+else
+    echo "ℹ️ Nichts zu committen (Working Tree sauber)."
+fi
 
 # Prompt for GitHub URL
 echo ""
-read -p "🔗 Bitte gib die URL deines leeren GitHub-Repositories ein (z.B. https://github.com/user/repo.git): " REPO_URL
+echo "HINWEIS: Du musst zuerst auf GitHub.com ein leeres Repository erstellen."
+read -p "🔗 Bitte gib die URL deines GitHub-Repositories ein (z.B. https://github.com/user/repo.git): " REPO_URL
 
 if [ -z "$REPO_URL" ]; then
     echo "❌ Fehler: Keine URL eingegeben. Abbruch."
@@ -31,8 +35,19 @@ fi
 # Configure remote and push
 echo "🌍 Konfiguriere Remote und lade Code hoch..."
 git branch -M main
-git remote add origin "$REPO_URL" || git remote set-url origin "$REPO_URL"
-git push -u origin main
 
-echo "======================================================"
-echo "✅ Push erfolgreich! Render.com erkennt dieses Repository nun automatisch anhand der render.yaml."
+# Force update the origin URL in case it was set incorrectly before
+if git remote get-url origin >/dev/null 2>&1; then
+    git remote set-url origin "$REPO_URL"
+else
+    git remote add origin "$REPO_URL"
+fi
+
+if git push -u origin main; then
+    echo "======================================================"
+    echo "✅ Push erfolgreich! Render.com erkennt dieses Repository nun automatisch anhand der render.yaml."
+else
+    echo "======================================================"
+    echo "❌ Fehler: Der Push ist fehlgeschlagen. Prüfe die URL und deine Internetverbindung."
+    exit 1
+fi
